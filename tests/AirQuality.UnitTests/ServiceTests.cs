@@ -34,6 +34,15 @@ public class ServiceTests
             new AlertService(_reader, _rules).CreateRuleAsync(1, Pollutant.Pm25, -1, default));
 
     [Fact]
+    public async Task Creating_duplicate_rule_is_a_conflict()
+    {
+        var service = new AlertService(_reader, _rules);
+        await service.CreateRuleAsync(1, Pollutant.Pm25, 35, default);
+        await Assert.ThrowsAsync<ConflictException>(() => service.CreateRuleAsync(1, Pollutant.Pm25, 35, default));
+        Assert.Single(_rules.Rules);
+    }
+
+    [Fact]
     public async Task Evaluate_returns_only_exceeded_rules()
     {
         _reader.Latest.Add(new(1, new(2026, 11, 1, 8, 0, 0, DateTimeKind.Utc), 4, null, null, null, null, null, 50, 20, null));

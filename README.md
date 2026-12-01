@@ -16,9 +16,9 @@ It reads the PostgreSQL database filled by [air-quality-etl](https://github.com/
 | `GET /api/cities/{id}/aqi?from=&to=&granularity=Daily` | reader | Daily summary: average and max AQI, max PM2.5 (366 days max) |
 | `GET /api/alerts` | reader | Rules exceeded by each city's latest measurement |
 | `GET /api/alert-rules` | reader | Alert rules |
-| `POST /api/alert-rules` | admin | Create a rule `{ cityId, pollutant, threshold }` |
+| `POST /api/alert-rules` | admin | Create a rule `{ cityId, pollutant, threshold }` (409 if an identical rule exists) |
 | `DELETE /api/alert-rules/{id}` | admin | Delete a rule |
-| `GET /health` | public | Health check |
+| `GET /health` | public | Health check: 200 if the database is reachable, 503 otherwise |
 | `GET /openapi/v1.json`, `/openapi/v1.yaml`, `/scalar` | public | API documentation |
 
 ## API documentation
@@ -57,6 +57,20 @@ curl -H "X-Api-Key: readerkey" http://localhost:5000/api/cities
 ```
 
 The API never runs database migrations on startup. `Database__MigrateOnStartup` is no longer used. Schema changes must be reviewed and applied separately; do not apply migrations to an existing shared database without reviewing them first. Integration tests migrate only their disposable PostgreSQL container.
+
+### Database setup
+
+The API owns one table, `alert_rules`; the alert routes fail until its migrations are applied. Generate an idempotent SQL script (safe to re-run, it skips migrations already recorded in `__EFMigrationsHistory`), review it, then apply it:
+
+```bash
+dotnet tool restore && dotnet restore
+export ConnectionStrings__AirQuality="Host=localhost;Database=x;Username=x;Password=x"  # required by the tooling, not used to connect
+dotnet ef migrations script --idempotent \
+  --project src/AirQuality.Infrastructure --startup-project src/AirQuality.Api -o alert_rules.sql
+psql "host=... dbname=... user=... sslmode=require" -f alert_rules.sql
+```
+
+The script only touches `alert_rules` and `__EFMigrationsHistory`; the ETL tables are excluded from migrations.
 
 ## Tests
 

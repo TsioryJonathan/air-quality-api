@@ -24,6 +24,9 @@ public sealed class AlertService(IAirQualityReader reader, IAlertRuleStore rules
             throw new ValidationException(e.Message);
         }
 
+        if (await rules.ExistsAsync(cityId, pollutant, rule.Threshold, ct))
+            throw new ConflictException($"An identical {pollutant} rule already exists for city {cityId}.");
+
         await rules.AddAsync(rule, ct);
         return rule;
     }
