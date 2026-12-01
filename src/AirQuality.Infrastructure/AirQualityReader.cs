@@ -72,8 +72,9 @@ internal sealed class AirQualityReader(AirQualityDbContext db) : IAirQualityRead
             r.MaxAqi, r.MaxPm25, r.Readings))];
     }
 
+    // YYYYMMDDHH only fits in an int up to year 2147; later dates clamp to the largest key.
     private static int ToDateKey(DateTime utc) =>
-        int.Parse(utc.ToString("yyyyMMddHH", CultureInfo.InvariantCulture), CultureInfo.InvariantCulture);
+        (int)Math.Min(utc.Year * 1_000_000L + utc.Month * 10_000 + utc.Day * 100 + utc.Hour, int.MaxValue);
 
     private static Measurement ToMeasurement(FactRow f) => new(
         f.CityKey,

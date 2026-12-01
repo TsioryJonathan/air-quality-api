@@ -10,10 +10,12 @@ paths:
     get:
       tags:
         - Health
-      summary: Health check
+      summary: 'Health check, including database connectivity'
       responses:
         '200':
           description: OK
+        '503':
+          description: Service Unavailable
   /api/cities:
     get:
       tags:

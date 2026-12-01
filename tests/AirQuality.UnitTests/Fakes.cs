@@ -21,6 +21,8 @@ internal sealed class FakeRuleStore : IAlertRuleStore
 {
     public List<AlertRule> Rules { get; } = [];
     public Task<IReadOnlyList<AlertRule>> ListAsync(CancellationToken ct) => Task.FromResult<IReadOnlyList<AlertRule>>(Rules);
+    public Task<bool> ExistsAsync(int cityId, Pollutant pollutant, double threshold, CancellationToken ct) =>
+        Task.FromResult(Rules.Any(r => r.CityId == cityId && r.Pollutant == pollutant && r.Threshold == threshold));
     public Task AddAsync(AlertRule rule, CancellationToken ct) { Rules.Add(rule); return Task.CompletedTask; }
     public Task<bool> DeleteAsync(int id, CancellationToken ct) => Task.FromResult(Rules.RemoveAll(r => r.Id == id) > 0);
 }

@@ -51,6 +51,7 @@ public sealed class AirQualityDbContext(DbContextOptions<AirQualityDbContext> op
             e.Property(x => x.Pollutant).HasColumnName("pollutant").HasConversion<string>().HasMaxLength(10);
             e.Property(x => x.Threshold).HasColumnName("threshold");
             e.ToTable(t => t.HasCheckConstraint("ck_alert_rules_threshold", "threshold > 0"));
+            e.HasIndex(x => new { x.CityId, x.Pollutant, x.Threshold }).IsUnique().HasDatabaseName("ux_alert_rules_city_pollutant_threshold");
         });
     }
 }

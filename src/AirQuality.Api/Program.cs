@@ -36,10 +36,14 @@ app.UseExceptionHandler(handler => handler.Run(async ctx =>
     {
         ValidationException => StatusCodes.Status400BadRequest,
         NotFoundException => StatusCodes.Status404NotFound,
+        ConflictException => StatusCodes.Status409Conflict,
+        // Thrown instead of a plain 400 when RouteHandlerOptions.ThrowOnBadRequest is on (Development).
+        BadHttpRequestException bad => bad.StatusCode,
         _ => StatusCodes.Status500InternalServerError,
     };
-    // Business messages are safe to show; anything else stays in the logs.
-    var detail = error is ValidationException or NotFoundException ? error.Message : null;
+    // Business and request-binding messages are safe to show; anything else stays in the logs.
+    var detail = error is ValidationException or NotFoundException or ConflictException or BadHttpRequestException
+        ? error.Message : null;
     await Results.Problem(detail: detail, statusCode: ctx.Response.StatusCode).ExecuteAsync(ctx);
 }));
 app.UseStatusCodePages();
@@ -51,8 +55,12 @@ app.UseAuthorization();
 app.MapOpenApi();                          // /openapi/v1.json
 app.MapOpenApi("/openapi/{documentName}.yaml"); // /openapi/v1.yaml
 app.MapScalarApiReference();               // /scalar (interactive docs)
-app.MapGet("/health", () => Results.Ok(new { status = "ok" })).AllowAnonymous()
-    .WithTags("Health").WithSummary("Health check");
+app.MapGet("/health", async (AirQualityDbContext db, CancellationToken ct) =>
+        await db.Database.CanConnectAsync(ct)
+            ? Results.Ok(new { status = "ok" })
+            : Results.Json(new { status = "unavailable" }, statusCode: StatusCodes.Status503ServiceUnavailable))
+    .AllowAnonymous().Produces(StatusCodes.Status200OK).Produces(StatusCodes.Status503ServiceUnavailable)
+    .WithTags("Health").WithSummary("Health check, including database connectivity");
 app.MapApi();
 
 app.Run();

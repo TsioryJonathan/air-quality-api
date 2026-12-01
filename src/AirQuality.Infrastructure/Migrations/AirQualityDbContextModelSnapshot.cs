@@ -46,6 +46,10 @@ namespace AirQuality.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("CityId", "Pollutant", "Threshold")
+                        .IsUnique()
+                        .HasDatabaseName("ux_alert_rules_city_pollutant_threshold");
+
                     b.ToTable("alert_rules", null, t =>
                         {
                             t.HasCheckConstraint("ck_alert_rules_threshold", "threshold > 0");
